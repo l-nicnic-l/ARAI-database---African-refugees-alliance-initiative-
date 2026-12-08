@@ -41,7 +41,6 @@ DATABASE_TABLES = [
 # Page Configuration
 st.set_page_config(
     page_title="ARAI Management Dashboard",
-    page_icon="/Users/nicholas/Downloads/exec-0edd1839-e132-46e0-a9c9-3d5a90f4c325.png",
     layout="wide"
 )
 
@@ -163,12 +162,6 @@ def render_student_edit_form(table_name, records, key_prefix):
                 st.error(f"Record ID {selected_id} could not be found.")
 
 
-st.set_page_config(
-    page_title="ARAI Management Dashboard",
-    page_icon="exec-0edd1839-e132-46e0-a9c9-3d5a90f4c325.png", 
-    layout="wide"
-)
-st.sidebar.image("exec-0edd1839-e132-46e0-a9c9-3d5a90f4c325.png", use_container_width=True)
 st.sidebar.title("ARAI Management Portal")
 
 menu = st.sidebar.selectbox(
