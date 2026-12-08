@@ -44,18 +44,168 @@ st.set_page_config(
     layout="wide"
 )
 
+SCHEMA_SQL = """
+CREATE TABLE IF NOT EXISTS students (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    sex TEXT,
+    birth_year INTEGER,
+    birth_date TEXT,
+    class_name TEXT,
+    nationality TEXT,
+    status TEXT,
+    village_settlement TEXT,
+    school_admission_no TEXT,
+    enrolment_date_status TEXT,
+    school_year_term TEXT,
+    guardian_caregiver TEXT,
+    current_arai_support TEXT,
+    staff_contact_review_date TEXT,
+    photo_file_path TEXT
+);
+CREATE TABLE IF NOT EXISTS student_stories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER,
+    public_display_name TEXT,
+    short_introduction TEXT,
+    interests_strengths TEXT,
+    student_story TEXT,
+    progress_achievements TEXT,
+    hopes_goals TEXT,
+    review_publication_status TEXT,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS waitlist_students (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    sex TEXT,
+    birth_year INTEGER,
+    birth_date TEXT,
+    class_name TEXT,
+    nationality TEXT,
+    status TEXT,
+    village_settlement TEXT,
+    school_admission_no TEXT,
+    enrolment_date_status TEXT,
+    school_year_term TEXT,
+    guardian_caregiver TEXT,
+    current_arai_support TEXT,
+    staff_contact_review_date TEXT,
+    photo_file_path TEXT
+);
+CREATE TABLE IF NOT EXISTS waitlist_student_stories (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    waitlist_student_id INTEGER,
+    story TEXT,
+    FOREIGN KEY (waitlist_student_id) REFERENCES waitlist_students(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS waitlist_student_needs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    waitlist_student_id INTEGER,
+    need TEXT,
+    FOREIGN KEY (waitlist_student_id) REFERENCES waitlist_students(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS donors (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    donor_type TEXT,
+    contact_person TEXT,
+    email TEXT,
+    phone TEXT,
+    location TEXT,
+    website TEXT,
+    relationship_status TEXT,
+    areas_of_interest TEXT,
+    connection_to_arai TEXT,
+    relationship_manager TEXT,
+    communication_preferences TEXT,
+    recognition_preference TEXT,
+    relevant_notes TEXT
+);
+CREATE TABLE IF NOT EXISTS one_time_donations (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    donor_id INTEGER,
+    amount REAL,
+    date_received TEXT,
+    FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS supports (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    donor_id INTEGER,
+    activity_programme TEXT,
+    specific_purpose TEXT,
+    amount_committed REAL,
+    currency TEXT,
+    amount_received REAL DEFAULT 0,
+    outstanding_balance REAL,
+    payment_status TEXT,
+    FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS donor_communications (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    donor_id INTEGER,
+    communication_date TEXT,
+    communication_method TEXT,
+    arai_team_member TEXT,
+    summary_outcome TEXT,
+    next_action TEXT,
+    follow_up_deadline TEXT,
+    responsible_person TEXT,
+    action_status TEXT,
+    related_documents TEXT,
+    FOREIGN KEY (donor_id) REFERENCES donors(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS payments (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    support_record_id INTEGER,
+    date_received TEXT,
+    amount REAL,
+    currency TEXT,
+    payment_method TEXT,
+    transaction_reference TEXT,
+    receipt_acknowledgement TEXT,
+    payment_notes TEXT,
+    FOREIGN KEY (support_record_id) REFERENCES supports(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS photos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    student_id INTEGER,
+    file_path TEXT,
+    caption TEXT,
+    FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS organization_spending (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    date_paid TEXT,
+    activity_purpose TEXT,
+    category TEXT,
+    description TEXT,
+    paid_to TEXT,
+    amount REAL,
+    currency TEXT,
+    funding_source TEXT,
+    payment_method_ref TEXT,
+    paid_by TEXT,
+    approved_by TEXT,
+    receipt_evidence TEXT,
+    notes TEXT
+);
+"""
+
 # Helper function to get database connection
 def get_connection():
     conn = sqlite3.connect(DATABASE_PATH)
     conn.execute("PRAGMA foreign_keys = ON;")
-    existing_columns = {
-        row[1] for row in conn.execute("PRAGMA table_info(students)")
-    }
+    conn.executescript(SCHEMA_SQL)
     columns_added = False
-    for column, column_type in STUDENT_COLUMNS.items():
-        if column not in existing_columns:
-            conn.execute(f"ALTER TABLE students ADD COLUMN {column} {column_type}")
-            columns_added = True
+    for table_name in ("students", "waitlist_students"):
+        existing_columns = {
+            row[1] for row in conn.execute(f"PRAGMA table_info({table_name})")
+        }
+        for column, column_type in STUDENT_COLUMNS.items():
+            if column not in existing_columns:
+                conn.execute(f"ALTER TABLE {table_name} ADD COLUMN {column} {column_type}")
+                columns_added = True
     if columns_added:
         conn.commit()
     return conn
